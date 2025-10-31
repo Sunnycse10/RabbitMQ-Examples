@@ -8,26 +8,20 @@ var factory = new ConnectionFactory { HostName = "localhost" };
 using var connection = await factory.CreateConnectionAsync();
 using var channel = await connection.CreateChannelAsync();
 
-await channel.QueueDeclareAsync(queue: "report_queue", durable: false, exclusive: false, autoDelete: false, arguments: null);
+string exchangeName = "logs";
 
-var types = new[] { "Purchase", "Sales", "Inventory", "Revenue" };
-var random = new Random();
-for(int i = 0; i < 100; i++)
+await channel.ExchangeDeclareAsync(exchange: exchangeName , type: ExchangeType.Fanout);
+
+//await channel.QueueDeclareAsync(queue: "report_queue", durable: false, exclusive: false, autoDelete: false, arguments: null);
+
+for(int i = 0; i < 10; i++)
 {
-    var report = new ReportRequest
-    {
-        ReportId = $"RPT - {i}",
-        ReportType = types[random.Next(types.Length)],
-        RequestedAt = DateTime.Now
-    };
-    var json = JsonSerializer.Serialize(report);
+    string s = Console.ReadLine();
+    var json = JsonSerializer.Serialize(s);
     var body = Encoding.UTF8.GetBytes(json);
-    var properties = new BasicProperties
-    {
-        Persistent = true
-    };
-    await channel.BasicPublishAsync(exchange: string.Empty, routingKey: "report_queue", mandatory: true, basicProperties: properties, body: body);
-    Console.WriteLine($"Sent {report.ReportType} Report ({report.ReportId})");
+   
+    await channel.BasicPublishAsync(exchange: exchangeName, routingKey: string.Empty,  body: body);
+    Console.WriteLine($"Sent {s}");
 
 }
 
