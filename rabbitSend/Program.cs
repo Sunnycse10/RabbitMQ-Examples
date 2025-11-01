@@ -1,7 +1,6 @@
 ﻿using System.Text;
 using System.Text.Json;
 using RabbitMQ.Client;
-using RabbitSend.Classes;
 
 
 var factory = new ConnectionFactory { HostName = "localhost" };
