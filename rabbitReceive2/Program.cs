@@ -15,10 +15,10 @@ var factory = new ConnectionFactory { HostName = "localhost" };
 var connection = await factory.CreateConnectionAsync();
 var channel = await connection.CreateChannelAsync();
 
-string exchangeName = "logs_direct";
-await channel.ExchangeDeclareAsync(exchange: exchangeName, type: ExchangeType.Direct);
+string exchangeName = "logs_topic";
+await channel.ExchangeDeclareAsync(exchange: exchangeName, type: ExchangeType.Topic);
 
-string queueName = "logs_file";
+string queueName = "user_queue";
 await channel.QueueDeclareAsync(queue: queueName, durable: false, autoDelete: false, exclusive: false, arguments: null);
 foreach(string? s in args)
 {
@@ -32,10 +32,11 @@ consumer.ReceivedAsync += async (sender, args) =>
     byte[] body = args.Body.ToArray();
     string message = Encoding.UTF8.GetString(body);
     var routingKey = args.RoutingKey;
-    Console.WriteLine($"--> log type {routingKey} and message : {message}");
+    await channel.BasicAckAsync(deliveryTag: args.DeliveryTag, multiple: false);
+    Console.WriteLine($"--> binding type {routingKey} and data : {message}");
 };
 
-await channel.BasicConsumeAsync(queue: queueName, autoAck: true, consumer: consumer);
+await channel.BasicConsumeAsync(queue: queueName, autoAck: false, consumer: consumer);
 Console.ReadLine();
 await channel.CloseAsync();
 await connection.CloseAsync();
